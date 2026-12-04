@@ -1113,7 +1113,103 @@
         SB.fmtPhone = fmtPhone;
 
         // promoFin del panel puede llegar como texto ('2026-12-31'),
-        // número, Timestamp de Firestore o {seconds}. Devuelve ms o null.
+        // número, Timestamp de Firestore o {seconds}. También entiende
+        // la fecha escrita en español, tal como se guarda a mano en el
+        // panel: '14 de diciembre, 11:59' o '14 de diciembre de 2026 a
+        // las 11:59 p.m.'. Devuelve ms o null. Con la fecha entendida,
+        // el cronómetro de la promo aparece solo al cambiar la promo.
+        var MESES_ES = {
+          enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6,
+          julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10,
+          noviembre: 11, diciembre: 12, ene: 1, feb: 2, mar: 3, abr: 4,
+          may: 5, jun: 6, jul: 7, ago: 8, sep: 9, sept: 9, oct: 10,
+          nov: 11, dic: 12
+        };
+        function sinAcentos(t) {
+          return t.toLowerCase()
+            .replace(/á/g, 'a').replace(/é/g, 'e').replace(/í/g, 'i')
+            .replace(/ó/g, 'o').replace(/ú/g, 'u');
+        }
+        // Arma el instante en hora de Ciudad de México (UTC-6 todo el
+        // año). Si no hay hora, la promo termina al final del día.
+        function instanteCDMX(y, mo, d, hh, mi, ss) {
+          var diasMes = [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+          if (mo < 1 || mo > 12 || d < 1 || d > diasMes[mo - 1]) return null;
+          if (hh === null || hh === undefined) { hh = 23; mi = 59; ss = 59; }
+          if (hh > 23 || mi > 59 || ss > 59) return null;
+          var t = Date.UTC(y, mo - 1, d, hh + 6, mi, ss || 0);
+          return isNaN(t) ? null : t;
+        }
+        // Extrae la hora del texto: '11:59', '11:59 p.m.', 'a las
+        // 23:59', '11 pm'. Devuelve [hora, min, seg] o null.
+        function horaDelTexto(t) {
+          var hh, mi, ss = 0, mer = null, m;
+          m = t.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?|am|pm)?/);
+          if (m) {
+            hh = parseInt(m[1], 10); mi = parseInt(m[2], 10);
+            ss = m[3] ? parseInt(m[3], 10) : 0;
+            mer = m[4] ? m[4].replace(/[\s.]/g, '') : null;
+          } else {
+            m = t.match(/(\d{1,2})\s*(a\.?\s*m\.?|p\.?\s*m\.?|am|pm)/);
+            if (!m) return null;
+            hh = parseInt(m[1], 10); mi = 0;
+            mer = m[2].replace(/[\s.]/g, '');
+          }
+          if (mer === 'pm' && hh < 12) hh += 12;
+          else if (mer === 'am' && hh === 12) hh = 0;
+          else if (!mer && /de la noche/.test(t) && hh < 12) hh += 12;
+          // '11:59' sin a.m./p.m. en el fin de una promo es el cierre
+          // del día (11:59 p.m.), como en las promos del calendario.
+          else if (!mer && hh === 11 && mi === 59) hh = 23;
+          if (hh > 23 || mi > 59 || ss > 59) return null;
+          return [hh, mi, ss];
+        }
+        // Fecha en español o numérica: '14 de diciembre[, 11:59]',
+        // '14 de diciembre de 2026', 'diciembre 14', '14/12/2026'.
+        // Sin año, es la próxima vez que esa fecha ocurra.
+        function parseFechaEspanol(s) {
+          var t = sinAcentos(s).replace(/\s+/g, ' ');
+          var dia = null, mes = null, anio = null, m;
+          m = t.match(/(\d{1,2})\s+de\s+([a-z]+)(?:\s+de\s+(\d{4}))?/);
+          if (m && MESES_ES[m[2]]) { dia = +m[1]; mes = MESES_ES[m[2]]; anio = m[3] ? +m[3] : null; }
+          if (dia === null) {
+            m = t.match(/([a-z]+)\s+(\d{1,2})(?:\s+de\s+(\d{4}))?/);
+            if (m && MESES_ES[m[1]]) { mes = MESES_ES[m[1]]; dia = +m[2]; anio = m[3] ? +m[3] : null; }
+          }
+          if (dia === null) {
+            m = t.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+            if (m) {
+              dia = +m[1]; mes = +m[2]; anio = m[3] ? +m[3] : null;
+              if (anio !== null && anio < 100) anio += 2000;
+            }
+          }
+          if (dia === null || mes === null) return null;
+          var hora = horaDelTexto(t);
+          var hh = hora ? hora[0] : null;
+          var mi = hora ? hora[1] : 0;
+          var ss = hora ? hora[2] : 0;
+          var anioDado = anio !== null;
+          if (!anioDado) {
+            anio = 2026;
+            try {
+              new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', year: 'numeric' })
+                .formatToParts(new Date())
+                .forEach(function (p) { if (p.type === 'year') anio = parseInt(p.value, 10); });
+            } catch (e) { /* se queda el año por defecto */ }
+          }
+          var inst = instanteCDMX(anio, mes, dia, hh, mi, ss);
+          if (inst === null) return null;
+          if (!anioDado) {
+            var ahora = Date.now(), intentos = 0;
+            while (inst <= ahora && intentos < 2) {
+              anio += 1;
+              var sig = instanteCDMX(anio, mes, dia, hh, mi, ss);
+              if (sig === null) break;
+              inst = sig; intentos += 1;
+            }
+          }
+          return inst;
+        }
         function parsePromoFin(v) {
           if (v === null || v === undefined || v === '') return null;
           if (typeof v === 'object') {
@@ -1123,11 +1219,15 @@
           }
           if (typeof v === 'number') return v > 0 ? v : null;
           var s = String(v).trim();
-          var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          var m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2}))?/);
           if (m) {
-            var t = new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T23:59:59-06:00').getTime();
-            return isNaN(t) ? null : t;
+            var hhIso = m[4] !== undefined ? parseInt(m[4], 10) : null;
+            var tIso = instanteCDMX(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10),
+              hhIso, hhIso === null ? 0 : parseInt(m[5], 10), 0);
+            if (tIso !== null) return tIso;
           }
+          var es = parseFechaEspanol(s);
+          if (es !== null) return es;
           var p = Date.parse(s);
           return isNaN(p) ? null : p;
         }
