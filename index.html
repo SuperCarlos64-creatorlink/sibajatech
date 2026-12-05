@@ -1061,7 +1061,7 @@
           <span>Sibaja <em>Tech</em></span>
         </a>
         <nav class="foot-links" aria-label="Páginas del sitio"><a data-nav="inicio" href="#/inicio">Inicio</a><a data-nav="planes" href="#/planes">Planes</a><a data-nav="proceso" href="#/proceso">Proceso</a><a data-nav="contacto" href="#/contacto">Contacto</a></nav>
-        <span>Diseño web para negocios · Páginas sencillas, funcionales y adaptables a celular</span>
+        <span id="footer-tagline">Diseño web para negocios · Páginas sencillas, funcionales y adaptables a celular</span>
         <span class="mono" id="footer-hours">Atención: 3:00 p.m. – 8:00 p.m.</span>
       </div>
     </footer>
@@ -1285,17 +1285,34 @@
         SB.parsePromoFin = parsePromoFin;
 
         // Promoción del panel: manda sobre el calendario automático
-        // mientras promoActiva sea verdadera y no haya vencido promoFin.
+        // mientras esté activa y no haya vencido su fecha de fin.
+        // La fuente principal es el objeto promo {activa, pct, texto,
+        // fin}; los campos planos promoActiva/promoPct/promoTexto/
+        // promoFin se conservan como respaldo si el objeto no existe.
         SB.panelPromo = function () {
           var c = SB.config;
-          if (!c || !c.promoActiva) return null;
-          var pct = parseFloat(c.promoPct);
+          if (!c) return null;
+          var po = (c.promo && typeof c.promo === 'object') ? c.promo : null;
+          var activa, pctRaw, textoRaw, finRaw;
+          if (po && typeof po.activa !== 'undefined') {
+            activa = po.activa === true || po.activa === 'true';
+            pctRaw = po.pct;
+            textoRaw = po.texto;
+            finRaw = po.fin;
+          } else {
+            activa = !!c.promoActiva;
+            pctRaw = c.promoPct;
+            textoRaw = c.promoTexto;
+            finRaw = c.promoFin;
+          }
+          if (!activa) return null;
+          var pct = parseFloat(pctRaw);
           if (!(pct > 0 && pct < 100)) return null;
-          var finMs = parsePromoFin(c.promoFin);
+          var finMs = parsePromoFin(finRaw);
           if (finMs && Date.now() > finMs) return null;
           return {
             pct: pct,
-            texto: typeof c.promoTexto === 'string' ? c.promoTexto.replace(/[<>&"]/g, '') : '',
+            texto: typeof textoRaw === 'string' ? textoRaw.replace(/[<>&"]/g, '') : '',
             finMs: finMs,
             untilText: finMs
               ? new Date(finMs).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' })
@@ -1320,13 +1337,24 @@
             'Plan Mini': 'mini', 'Landing Page': 'landing', 'Página de Negocio': 'negocio',
             'Tienda en Línea': 'tienda', 'Plan Completo': 'completo'
           };
+          // Clave estable de cada tarjeta: se guarda la primera vez en
+          // data-plan-key, porque el nombre visible (data-plan) puede
+          // cambiar cuando el panel renombra el plan.
+          function planKeyOf(card) {
+            var k = card.getAttribute('data-plan-key');
+            if (!k) {
+              k = planKeyByName[card.getAttribute('data-plan')] || null;
+              if (k) card.setAttribute('data-plan-key', k);
+            }
+            return k;
+          }
           if (data.precios && typeof data.precios === 'object') {
             ['mini', 'landing', 'negocio', 'tienda', 'completo'].forEach(function (k) {
               var v = parseFloat(data.precios[k]);
               if (v > 0) SB.basePrices[k] = v;
             });
             Array.prototype.forEach.call(document.querySelectorAll('.plan[data-base]'), function (card) {
-              var key = planKeyByName[card.getAttribute('data-plan')];
+              var key = planKeyOf(card);
               if (key && SB.basePrices[key]) card.setAttribute('data-base', String(SB.basePrices[key]));
             });
           }
@@ -1420,6 +1448,180 @@
           if (anyMedia) {
             var media = document.getElementById('config-media');
             if (media) media.classList.remove('promo-hidden');
+          }
+
+          /* ----- Colores del sitio (variables CSS) ----- */
+          // colores {principal, fondo, acento, boton, texto} del panel.
+          // Solo se aplican valores de color válidos; lo que el panel no
+          // traiga conserva los colores neón actuales de la página.
+          var colCfg = (data.colores && typeof data.colores === 'object') ? data.colores : null;
+          if (colCfg) {
+            function cssColor(v) {
+              if (typeof v !== 'string') return null;
+              var s = v.trim();
+              if (/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(s)) return s;
+              if (/^(?:rgb|rgba|hsl|hsla)\([\d\s.,%/]+\)$/i.test(s)) return s;
+              return null;
+            }
+            var cPrin = cssColor(colCfg.principal);
+            var cFondo = cssColor(colCfg.fondo);
+            var cAcento = cssColor(colCfg.acento);
+            var cBoton = cssColor(colCfg.boton);
+            var cTexto = cssColor(colCfg.texto);
+            var rootEl = document.documentElement;
+            if (cPrin) rootEl.style.setProperty('--accent', cPrin);
+            if (cAcento) {
+              rootEl.style.setProperty('--accent-deep', cAcento);
+              rootEl.style.setProperty('--amber', cAcento);
+            } else if (cPrin) {
+              rootEl.style.setProperty('--accent-deep', 'color-mix(in srgb, ' + cPrin + ' 70%, #000000)');
+            }
+            if (cBoton) {
+              rootEl.style.setProperty('--wa', cBoton);
+              rootEl.style.setProperty('--wa-deep', 'color-mix(in srgb, ' + cBoton + ' 72%, #000000)');
+            }
+            if (cFondo) {
+              var mixInk = cTexto || '#eef4ff';
+              rootEl.style.setProperty('--bg', cFondo);
+              rootEl.style.setProperty('--bg-2', 'color-mix(in srgb, ' + cFondo + ' 93%, ' + mixInk + ' 7%)');
+              rootEl.style.setProperty('--panel', 'color-mix(in srgb, ' + cFondo + ' 89%, ' + mixInk + ' 11%)');
+              rootEl.style.setProperty('--panel-2', 'color-mix(in srgb, ' + cFondo + ' 82%, ' + mixInk + ' 18%)');
+              rootEl.style.setProperty('--line', 'color-mix(in srgb, ' + mixInk + ' 16%, transparent)');
+              rootEl.style.setProperty('--line-strong', 'color-mix(in srgb, ' + mixInk + ' 32%, transparent)');
+            }
+            if (cTexto) {
+              var mixBg = cFondo || '#060a13';
+              rootEl.style.setProperty('--ink', cTexto);
+              rootEl.style.setProperty('--ink-2', 'color-mix(in srgb, ' + cTexto + ' 74%, ' + mixBg + ')');
+              rootEl.style.setProperty('--ink-3', 'color-mix(in srgb, ' + cTexto + ' 54%, ' + mixBg + ')');
+            }
+          }
+
+          /* ----- Planes: nombre, descripción y características ----- */
+          // planes {mini, landing, negocio, tienda, completo}, cada uno
+          // con nombre, descripcion y caracteristicas []. Lo que el
+          // panel no traiga conserva el contenido actual de la tarjeta.
+          var planesCfg = (data.planes && typeof data.planes === 'object') ? data.planes : null;
+          if (planesCfg) {
+            var CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+            Array.prototype.forEach.call(document.querySelectorAll('.plan[data-base]'), function (card) {
+              var key = planKeyOf(card);
+              var pc = key ? planesCfg[key] : null;
+              if (!pc || typeof pc !== 'object') return;
+              if (typeof pc.nombre === 'string' && pc.nombre.trim()) {
+                var nuevoNombre = pc.nombre.trim();
+                var pnameEl = card.querySelector('.pname');
+                if (pnameEl) pnameEl.textContent = nuevoNombre;
+                // El botón de la tarjeta y su mensaje de WhatsApp usan
+                // data-plan: se actualiza para que digan el nombre nuevo.
+                card.setAttribute('data-plan', nuevoNombre);
+              }
+              if (typeof pc.descripcion === 'string' && pc.descripcion.trim()) {
+                var ptagEl = card.querySelector('.ptag');
+                if (ptagEl) ptagEl.textContent = pc.descripcion.trim();
+              }
+              if (Array.isArray(pc.caracteristicas)) {
+                var feats = pc.caracteristicas.filter(function (f) {
+                  return typeof f === 'string' && f.trim();
+                });
+                if (feats.length) {
+                  var ulEl = card.querySelector('ul');
+                  if (ulEl) {
+                    ulEl.innerHTML = '';
+                    feats.forEach(function (f) {
+                      var li = document.createElement('li');
+                      li.innerHTML = CHECK_SVG;
+                      li.appendChild(document.createTextNode(' ' + f.trim()));
+                      ulEl.appendChild(li);
+                    });
+                  }
+                }
+              }
+            });
+          }
+
+          /* ----- Textos: encabezados, botones, pie y pasos ----- */
+          // textos del panel: encabezados de secciones, textos de
+          // botones, pie de página y pasos []. Se aceptan claves planas
+          // o agrupadas en textos.encabezados / textos.botones; lo que
+          // no venga conserva el texto actual de la página.
+          var txCfg = (data.textos && typeof data.textos === 'object') ? data.textos : null;
+          if (txCfg) {
+            function txGet(keys) {
+              var scopes = [txCfg];
+              if (txCfg.encabezados && typeof txCfg.encabezados === 'object') scopes.push(txCfg.encabezados);
+              if (txCfg.botones && typeof txCfg.botones === 'object') scopes.push(txCfg.botones);
+              for (var s = 0; s < scopes.length; s++) {
+                for (var i = 0; i < keys.length; i++) {
+                  var v = scopes[s][keys[i]];
+                  if (typeof v === 'string' && v.trim()) return v.trim();
+                }
+              }
+              return null;
+            }
+            // Cambia la etiqueta visible de un botón sin tocar su icono.
+            function setBtnText(el, text) {
+              if (!el || !text) return;
+              for (var i = 0; i < el.childNodes.length; i++) {
+                var n = el.childNodes[i];
+                if (n.nodeType === 3 && n.textContent.trim()) { n.textContent = ' ' + text; return; }
+              }
+              el.appendChild(document.createTextNode(text));
+            }
+            var txv;
+            txv = txGet(['titulo', 'tituloPrincipal', 'encabezadoPrincipal']); if (txv) setText('hero-title', txv);
+            txv = txGet(['subtitulo', 'subtituloPrincipal']); if (txv) setText('hero-subtitle', txv);
+            txv = txGet(['beneficios', 'encabezadoBeneficios', 'tituloBeneficios']); if (txv) setText('beneficios-titulo', txv);
+            txv = txGet(['planes', 'encabezadoPlanes', 'tituloPlanes']); if (txv) setText('planes-titulo', txv);
+            txv = txGet(['proceso', 'encabezadoProceso', 'tituloProceso']); if (txv) setText('proceso-titulo', txv);
+            txv = txGet(['mantenimiento', 'encabezadoMantenimiento', 'tituloMantenimiento']); if (txv) setText('mant-titulo', txv);
+            txv = txGet(['info', 'encabezadoInfo', 'tituloInfo', 'informacion']); if (txv) setText('info-titulo', txv);
+            txv = txGet(['contacto', 'encabezadoContacto', 'tituloContacto']); if (txv) setText('contacto-titulo', txv);
+            txv = txGet(['borrador', 'encabezadoBorrador', 'tituloBorrador']);
+            if (txv) {
+              var draftH2 = document.querySelector('.draft h2');
+              if (draftH2) draftH2.textContent = txv;
+            }
+            txv = txGet(['botonCotizar', 'cotizar']);
+            if (txv) setBtnText(document.querySelector('header .btn-nav'), txv);
+            txv = txGet(['botonBorrador', 'borradorBoton']);
+            if (txv) {
+              setBtnText(document.querySelector('.hero-ctas .btn-wa'), txv);
+              Array.prototype.forEach.call(document.querySelectorAll('.draft .btn-wa'), function (b) { setBtnText(b, txv); });
+            }
+            txv = txGet(['botonPlanes', 'botonVerPlanes', 'verPlanes']);
+            if (txv) setBtnText(document.querySelector('.hero-ctas .btn-ghost'), txv);
+            txv = txGet(['botonWhatsApp', 'botonContacto', 'whatsapp']);
+            if (txv) setBtnText(document.querySelector('.contact .btn-wa'), txv);
+            txv = txGet(['pie', 'piePagina', 'pieDePagina', 'footer', 'textoPie']);
+            if (txv) setText('footer-tagline', txv);
+            // Pasos del proceso: objetos {titulo, descripcion} o textos
+            // "Título: descripción". Solo se tocan los pasos que vengan.
+            var pasosCfg = Array.isArray(txCfg.pasos) ? txCfg.pasos
+              : (Array.isArray(txCfg.pasosProceso) ? txCfg.pasosProceso : null);
+            if (pasosCfg && pasosCfg.length) {
+              var stepEls = document.querySelectorAll('.steps .step');
+              pasosCfg.slice(0, stepEls.length).forEach(function (p, idx) {
+                var st = stepEls[idx];
+                if (!st) return;
+                var pTit = null, pDesc = null;
+                if (typeof p === 'string' && p.trim()) {
+                  var corte = p.indexOf(':');
+                  if (corte > 0) { pTit = p.slice(0, corte).trim(); pDesc = p.slice(corte + 1).trim(); }
+                  else pTit = p.trim();
+                } else if (p && typeof p === 'object') {
+                  if (typeof p.titulo === 'string' && p.titulo.trim()) pTit = p.titulo.trim();
+                  else if (typeof p.nombre === 'string' && p.nombre.trim()) pTit = p.nombre.trim();
+                  if (typeof p.descripcion === 'string' && p.descripcion.trim()) pDesc = p.descripcion.trim();
+                  else if (typeof p.texto === 'string' && p.texto.trim()) pDesc = p.texto.trim();
+                  else if (typeof p.detalle === 'string' && p.detalle.trim()) pDesc = p.detalle.trim();
+                }
+                var h3El = st.querySelector('h3');
+                var pEl = st.querySelector('p');
+                if (pTit && h3El) h3El.textContent = pTit;
+                if (pDesc && pEl) pEl.textContent = pDesc;
+              });
+            }
           }
 
           /* ----- Avisar a la promo y al asistente ----- */
