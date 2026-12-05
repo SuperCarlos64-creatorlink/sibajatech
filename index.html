@@ -143,30 +143,36 @@
       .bf-topbar {
         background: #050505; color: #fff; text-align: center;
         padding: 0.6rem 1rem; font-size: 0.88rem; font-weight: 700; letter-spacing: 0.02em;
-        border-bottom: 2px solid var(--amber);
+        border-bottom: 2px solid var(--promo-acento, var(--amber));
       }
-      .bf-topbar b { color: var(--amber); }
+      .bf-topbar b { color: var(--promo-acento, var(--amber)); }
       .bf-topbar a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
       .bf-banner {
         margin-top: 1.2rem; border-radius: 20px; overflow: hidden;
-        background: #05070d; color: #fff; border: 1.5px solid var(--amber);
-        box-shadow: 0 18px 44px rgba(255, 176, 46, 0.22);
+        background: var(--promo-fondo, #05070d); color: var(--promo-texto, #fff); border: 1.5px solid var(--promo-acento, var(--amber));
+        box-shadow: 0 18px 44px color-mix(in srgb, var(--promo-acento, #ffb02e) 22%, transparent);
       }
       .bf-banner-top {
-        background: var(--amber); color: #1a0f00; padding: 0.65rem 1.1rem;
+        background: var(--promo-acento, var(--amber)); color: #1a0f00; padding: 0.65rem 1.1rem;
         display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between;
       }
       .bf-banner-top strong { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.05rem; letter-spacing: 0.06em; text-transform: uppercase; }
       .bf-banner-top span { font-family: "JetBrains Mono", monospace; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
       .bf-banner-body { padding: 1.1rem 1.1rem 1.2rem; }
-      .bf-banner-body p { color: #d6e2f2; font-size: 0.96rem; line-height: 1.5; }
+      .bf-banner-body p { color: var(--promo-texto-suave, #d6e2f2); font-size: 0.96rem; line-height: 1.5; }
       .bf-banner-body p b { color: #fff; }
-      .bf-off { color: var(--amber); font-weight: 800; }
+      .bf-sub { margin-top: 0.45rem; font-weight: 600; }
+      .promo-cta {
+        margin-top: 1rem; background: var(--promo-acento, var(--amber)); color: #1a0f00;
+        box-shadow: 0 10px 24px color-mix(in srgb, var(--promo-acento, #ffb02e) 35%, transparent);
+      }
+      .promo-cta:hover { transform: translateY(-2px); }
+      .bf-off { color: var(--promo-acento, var(--amber)); font-weight: 800; }
       .countdown { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.55rem; margin: 1rem 0 0.8rem; }
       .cd-box { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 0.65rem 0.3rem; text-align: center; }
-      .cd-box .num { display: block; font-family: "JetBrains Mono", monospace; font-size: 1.55rem; font-weight: 700; line-height: 1; color: #fff; }
-      .cd-box .lbl { display: block; margin-top: 0.35rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #9db0cc; }
-      .bf-ends { font-family: "JetBrains Mono", monospace; font-size: 0.78rem; color: #9db0cc; }
+      .cd-box .num { display: block; font-family: "JetBrains Mono", monospace; font-size: 1.55rem; font-weight: 700; line-height: 1; color: var(--promo-texto, #fff); }
+      .cd-box .lbl { display: block; margin-top: 0.35rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--promo-texto-suave, #9db0cc); }
+      .bf-ends { font-family: "JetBrains Mono", monospace; font-size: 0.78rem; color: var(--promo-texto-suave, #9db0cc); }
       .bf-next { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px dashed rgba(255,255,255,0.22); font-size: 0.85rem; color: #b9c9e0; }
       .bf-next b { color: var(--accent); }
       .off-badge {
@@ -622,6 +628,7 @@
               </div>
               <div class="bf-banner-body">
                 <p id="promo-desc">Por tiempo limitado: <span class="bf-off">20% de descuento</span> en los 5 planes. El precio tachado es el normal y el precio grande es <b>lo que pagas hoy</b>.</p>
+                <p class="bf-sub promo-hidden" id="promo-sub"></p>
                 <div class="countdown" id="promo-countdown" role="timer" aria-label="Tiempo restante de la oferta">
                   <div class="cd-box"><span class="num" id="cd-days">--</span><span class="lbl">Días</span></div>
                   <div class="cd-box"><span class="num" id="cd-hours">--</span><span class="lbl">Horas</span></div>
@@ -630,6 +637,7 @@
                 </div>
                 <p class="bf-ends" id="bf-ends">Termina el lunes 7 de diciembre de 2026 a las 11:59 p.m. · Hora de Ciudad de México</p>
                 <p class="bf-next" id="promo-next">Y atento: en <b>Año Nuevo el descuento sube a 30%</b>, del 1 al 15 de enero de 2027.</p>
+                <a class="btn promo-cta promo-hidden" id="promo-cta" href="#/planes">Ver planes con descuento</a>
               </div>
             </div>
 
@@ -755,6 +763,7 @@
             </div>
             <div class="bf-banner-body">
               <p class="pb-desc">Por tiempo limitado: <span class="bf-off">20% de descuento</span> en los 5 planes. El precio tachado es el normal y el precio grande es <b>lo que pagas hoy</b>.</p>
+              <p class="bf-sub pb-sub promo-hidden"></p>
               <div class="countdown" role="timer" aria-label="Tiempo restante de la oferta">
                 <div class="cd-box"><span class="num cd2-days">--</span><span class="lbl">Días</span></div>
                 <div class="cd-box"><span class="num cd2-hours">--</span><span class="lbl">Horas</span></div>
@@ -763,6 +772,7 @@
               </div>
               <p class="bf-ends pb-ends">Termina el lunes 7 de diciembre de 2026 a las 11:59 p.m. · Hora de Ciudad de México</p>
               <p class="bf-next pb-next">Y atento: en <b>Año Nuevo el descuento sube a 30%</b>, del 1 al 15 de enero de 2027.</p>
+              <a class="btn promo-cta pb-cta promo-hidden" href="#/planes">Ver planes con descuento</a>
             </div>
           </div>
           <div class="plans">
@@ -1289,16 +1299,59 @@
         // La fuente principal es el objeto promo {activa, pct, texto,
         // fin}; los campos planos promoActiva/promoPct/promoTexto/
         // promoFin se conservan como respaldo si el objeto no existe.
+        // Campos nuevos de la promo del panel: colores {fondo, texto,
+        // acento} del banner, subtitulo, texto del botón (boton) y la
+        // lista de planes a los que aplica el descuento. Cada campo se
+        // valida por separado; lo que no venga o no sea válido queda en
+        // null / '' y la página usa sus valores actuales (colores del
+        // banner de hoy, sin subtítulo, sin botón extra y descuento en
+        // todos los planes).
+        function promoColorVal(v) {
+          if (typeof v !== 'string') return null;
+          var s = v.trim();
+          if (/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(s)) return s;
+          if (/^(?:rgb|rgba|hsl|hsla)\([\d\s.,%/]+\)$/i.test(s)) return s;
+          return null;
+        }
+        function promoColores(o) {
+          if (!o || typeof o !== 'object') return null;
+          var r = { fondo: promoColorVal(o.fondo), texto: promoColorVal(o.texto), acento: promoColorVal(o.acento) };
+          return (r.fondo || r.texto || r.acento) ? r : null;
+        }
+        function promoTextoLimpio(v, max) {
+          if (typeof v !== 'string') return '';
+          return v.replace(/[<>&"]/g, '').trim().slice(0, max);
+        }
+        function promoPlanes(v) {
+          var arr = null;
+          if (Array.isArray(v)) arr = v;
+          else if (typeof v === 'string') arr = v.split(',');
+          if (!arr) return null;
+          var valid = { mini: true, landing: true, negocio: true, tienda: true, completo: true };
+          var out = [];
+          arr.forEach(function (x) {
+            var k = String(x === null || x === undefined ? '' : x).trim().toLowerCase();
+            if (valid[k] && out.indexOf(k) < 0) out.push(k);
+          });
+          return out.length ? out : null;
+        }
+
         SB.panelPromo = function () {
           var c = SB.config;
           if (!c) return null;
           var po = (c.promo && typeof c.promo === 'object') ? c.promo : null;
-          var activa, pctRaw, textoRaw, finRaw;
+          var activa, pctRaw, textoRaw, finRaw, colRaw, subRaw, botonRaw, planesRaw;
           if (po && typeof po.activa !== 'undefined') {
             activa = po.activa === true || po.activa === 'true';
             pctRaw = po.pct;
             textoRaw = po.texto;
             finRaw = po.fin;
+            colRaw = po.colores;
+            subRaw = po.subtitulo;
+            botonRaw = po.boton !== undefined ? po.boton
+              : (po.textoBoton !== undefined ? po.textoBoton
+              : (po.botonTexto !== undefined ? po.botonTexto : po.cta));
+            planesRaw = po.planes;
           } else {
             activa = !!c.promoActiva;
             pctRaw = c.promoPct;
@@ -1316,7 +1369,11 @@
             finMs: finMs,
             untilText: finMs
               ? new Date(finMs).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' })
-              : ''
+              : '',
+            colores: promoColores(colRaw),
+            subtitulo: promoTextoLimpio(subRaw, 160),
+            boton: promoTextoLimpio(botonRaw, 60),
+            planes: promoPlanes(planesRaw)
           };
         };
 
@@ -1669,6 +1726,8 @@
         var kicker = document.getElementById('plans-kicker');
         var intro = document.getElementById('plans-intro');
         var nextNote = document.getElementById('plans-next-note');
+        var subEl = document.getElementById('promo-sub');
+        var ctaEl = document.getElementById('promo-cta');
         var plans = Array.prototype.slice.call(document.querySelectorAll('.plan[data-base]'));
         if (!dEl || !hEl || !mEl || !sEl) return;
 
@@ -1676,17 +1735,35 @@
         var countdownTarget = null;
         var currentPanelSig = '';
 
-        function applyPrices(pct, promoName) {
-          plans.forEach(function (card) {
+        // Clave estable de cada tarjeta para saber si la promo del
+        // panel le aplica: data-plan-key (la pone el bloque de config)
+        // o, si aún no existe, el nombre original o el orden fijo.
+        var PLAN_KEYS = ['mini', 'landing', 'negocio', 'tienda', 'completo'];
+        var PLAN_KEY_BY_NAME = {
+          'Plan Mini': 'mini', 'Landing Page': 'landing', 'Página de Negocio': 'negocio',
+          'Tienda en Línea': 'tienda', 'Plan Completo': 'completo'
+        };
+        function planKeyOfCard(card, idx) {
+          var k = card.getAttribute('data-plan-key');
+          if (k) return k;
+          return PLAN_KEY_BY_NAME[card.getAttribute('data-plan')] || PLAN_KEYS[idx] || null;
+        }
+
+        // onlyKeys: lista de planes con descuento (promo del panel).
+        // Sin lista (null), el descuento aplica a todos, como siempre.
+        function applyPrices(pct, promoName, onlyKeys) {
+          plans.forEach(function (card, idx) {
             var base = parseInt(card.getAttribute('data-base'), 10);
             var planName = card.getAttribute('data-plan');
             var amountEl = card.querySelector('.price .amount');
             var oldEl = card.querySelector('.price-old');
             var badgeEl = card.querySelector('.off-badge');
             var btnEl = card.querySelector('.btn-plan');
-            var finalPrice = pct > 0 ? Math.floor(base * (1 - pct / 100)) : base;
+            var key = planKeyOfCard(card, idx);
+            var applies = pct > 0 && (!onlyKeys || !key || onlyKeys.indexOf(key) >= 0);
+            var finalPrice = applies ? Math.floor(base * (1 - pct / 100)) : base;
             if (amountEl) amountEl.textContent = fmt(finalPrice);
-            if (pct > 0) {
+            if (applies) {
               if (badgeEl) {
                 badgeEl.textContent = '-' + pct + '% ' + promoName;
                 badgeEl.classList.toggle('ny', promoName === 'Año Nuevo');
@@ -1715,8 +1792,24 @@
           Array.prototype.forEach.call(document.querySelectorAll('#marquee-promo'), function (el) { el.textContent = text; });
         }
 
+        // Quita los colores personalizados de la promo del panel y
+        // oculta su subtítulo y botón: cada fase parte de los valores
+        // actuales de la página y solo la fase 'panel' los vuelve a poner.
+        function resetPromoStyle() {
+          [banner, topbar].forEach(function (el) {
+            if (!el) return;
+            el.style.removeProperty('--promo-fondo');
+            el.style.removeProperty('--promo-texto');
+            el.style.removeProperty('--promo-texto-suave');
+            el.style.removeProperty('--promo-acento');
+          });
+          if (subEl) { subEl.textContent = ''; subEl.classList.add('promo-hidden'); }
+          if (ctaEl) ctaEl.classList.add('promo-hidden');
+        }
+
         function applyPhase(phase) {
           currentPhase = phase;
+          resetPromoStyle();
           if (banner) banner.classList.remove('ny', 'soon');
           if (topbar) topbar.classList.remove('ny');
           if (phase === 'bf') {
@@ -1779,29 +1872,59 @@
             var pp = window.SB.panelPromo();
             var pctP = pp ? pp.pct : 0;
             countdownTarget = pp ? pp.finMs : null;
+            // Alcance del descuento: con lista de planes, solo esos;
+            // sin lista, todos como siempre.
+            var scopeAll = !(pp && pp.planes);
+            var scopePctTxt = scopeAll ? 'en todos los planes' : 'en planes seleccionados';
+            var scopeDescTxt = scopeAll ? 'en los 5 planes' : 'en planes seleccionados';
             if (topbar) topbar.classList.remove('promo-hidden');
             if (topbarName) topbarName.textContent = 'OFERTA:';
-            if (topbarText) topbarText.textContent = (pp && pp.texto) ? pp.texto : (pctP + '% de descuento en todos los planes');
+            if (topbarText) topbarText.textContent = (pp && pp.texto) ? pp.texto : (pctP + '% de descuento ' + scopePctTxt);
             if (banner) banner.classList.remove('promo-hidden');
             if (titleEl) titleEl.textContent = 'Oferta especial';
-            if (pctLabel) pctLabel.textContent = '-' + pctP + '% en todos los planes';
+            if (pctLabel) pctLabel.textContent = '-' + pctP + '% ' + scopePctTxt;
             if (descEl) {
               descEl.textContent = '';
               var dOff = document.createElement('span'); dOff.className = 'bf-off';
               dOff.textContent = pctP + '% de descuento';
               descEl.appendChild(dOff);
-              descEl.appendChild(document.createTextNode(' en los 5 planes' + ((pp && pp.texto) ? ': ' + pp.texto + ' ' : '. ') + 'El precio tachado es el normal y el precio grande es '));
+              descEl.appendChild(document.createTextNode(' ' + scopeDescTxt + ((pp && pp.texto) ? ': ' + pp.texto + ' ' : '. ') + 'El precio tachado es el normal y el precio grande es '));
               var dB = document.createElement('b'); dB.textContent = 'lo que pagas hoy';
               descEl.appendChild(dB);
               descEl.appendChild(document.createTextNode('.'));
             }
+            // Colores del banner desde el panel: fondo, texto y acento
+            // (porcentaje, franja superior y botón). Sin colores, el
+            // banner conserva su aspecto actual.
+            if (pp && pp.colores) {
+              var cc = pp.colores;
+              if (banner) {
+                if (cc.fondo) banner.style.setProperty('--promo-fondo', cc.fondo);
+                if (cc.texto) {
+                  banner.style.setProperty('--promo-texto', cc.texto);
+                  banner.style.setProperty('--promo-texto-suave', 'color-mix(in srgb, ' + cc.texto + ' 82%, ' + (cc.fondo || '#05070d') + ')');
+                }
+                if (cc.acento) banner.style.setProperty('--promo-acento', cc.acento);
+              }
+              if (topbar && cc.acento) topbar.style.setProperty('--promo-acento', cc.acento);
+            }
+            // Subtítulo y texto del botón de la promo, si el panel los trae.
+            if (subEl && pp && pp.subtitulo) { subEl.textContent = pp.subtitulo; subEl.classList.remove('promo-hidden'); }
+            if (ctaEl && pp && pp.boton) { ctaEl.textContent = pp.boton; ctaEl.classList.remove('promo-hidden'); }
             if (countdownEl) { countdownEl.classList.toggle('promo-hidden', !countdownTarget); countdownEl.setAttribute('aria-label', 'Tiempo restante de la oferta'); }
             if (endsEl) endsEl.textContent = countdownTarget ? ('Termina el ' + pp.untilText + ' · Hora de Ciudad de México') : 'Oferta activa desde el panel de Sibaja Tech';
             if (nextEl) nextEl.classList.add('promo-hidden');
-            applyPrices(pctP, 'Oferta');
-            var miniBase = (window.SB && window.SB.basePrices && window.SB.basePrices.mini) || 399;
-            var miniFinal = Math.floor(miniBase * (1 - pctP / 100));
-            if (heroFrom) heroFrom.textContent = 'Desde ' + fmt(miniFinal) + ' MXN con oferta';
+            applyPrices(pctP, 'Oferta', pp ? pp.planes : null);
+            // "Desde" = el plan más barato al que sí le aplica el descuento.
+            var firstKey = 'mini';
+            if (pp && pp.planes) {
+              for (var oi = 0; oi < PLAN_KEYS.length; oi++) {
+                if (pp.planes.indexOf(PLAN_KEYS[oi]) >= 0) { firstKey = PLAN_KEYS[oi]; break; }
+              }
+            }
+            var firstBase = (window.SB && window.SB.basePrices && window.SB.basePrices[firstKey]) || 399;
+            var firstFinal = Math.floor(firstBase * (1 - pctP / 100));
+            if (heroFrom) heroFrom.textContent = 'Desde ' + fmt(firstFinal) + ' MXN con oferta';
             setMarquee('Oferta -' + pctP + '%');
             if (kicker) kicker.textContent = '// Planes disponibles · Oferta -' + pctP + '%';
             if (intro) {
@@ -1832,7 +1955,7 @@
           var now = Date.now();
           var ppNow = (window.SB && window.SB.panelPromo) ? window.SB.panelPromo() : null;
           var phase = ppNow ? 'panel' : phaseAt(now);
-          var sig = ppNow ? (ppNow.pct + '|' + ppNow.texto + '|' + ppNow.finMs) : '';
+          var sig = ppNow ? (ppNow.pct + '|' + ppNow.texto + '|' + ppNow.finMs + '|' + ppNow.subtitulo + '|' + ppNow.boton + '|' + JSON.stringify(ppNow.planes) + '|' + JSON.stringify(ppNow.colores)) : '';
           if (phase !== currentPhase || sig !== currentPanelSig) { currentPanelSig = sig; applyPhase(phase); }
           if (!countdownTarget) return;
           var diff = countdownTarget - now;
@@ -1916,6 +2039,24 @@
             var nx = document.getElementById('promo-next');
             var nx2 = dst.querySelector('.pb-next');
             if (nx && nx2) nx2.classList.toggle('promo-hidden', nx.classList.contains('promo-hidden'));
+            // Subtítulo, botón y colores personalizados de la promo del
+            // panel se copian igual al banner de esta página.
+            var sb = document.getElementById('promo-sub');
+            var sb2 = dst.querySelector('.pb-sub');
+            if (sb && sb2) {
+              if (sb2.textContent !== sb.textContent) sb2.textContent = sb.textContent;
+              sb2.classList.toggle('promo-hidden', sb.classList.contains('promo-hidden'));
+            }
+            var ct = document.getElementById('promo-cta');
+            var ct2 = dst.querySelector('.pb-cta');
+            if (ct && ct2) {
+              if (ct2.textContent !== ct.textContent) ct2.textContent = ct.textContent;
+              ct2.classList.toggle('promo-hidden', ct.classList.contains('promo-hidden'));
+            }
+            ['--promo-fondo', '--promo-texto', '--promo-texto-suave', '--promo-acento'].forEach(function (v) {
+              var val = src.style.getPropertyValue(v);
+              if (val) dst.style.setProperty(v, val); else dst.style.removeProperty(v);
+            });
           }
         }
         syncPlanesPromo();
